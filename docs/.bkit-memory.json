@@ -1,0 +1,38 @@
+{
+  "sessionCount": 9,
+  "lastSession": {
+    "startedAt": "2026-02-03T09:22:55.409Z",
+    "platform": "claude",
+    "level": "Starter"
+  },
+  "pdca": {
+    "activeFeature": "youtube-subtitle",
+    "phase": "do-phase1-checked",
+    "createdAt": "2026-02-03",
+    "matchRate": 96.25,
+    "history": [
+      {
+        "phase": "plan",
+        "timestamp": "2026-02-03",
+        "document": "docs/01-plan/features/youtube-subtitle.plan.md"
+      },
+      {
+        "phase": "design",
+        "timestamp": "2026-02-03",
+        "document": "docs/02-design/features/youtube-subtitle.design.md"
+      },
+      {
+        "phase": "do-phase1",
+        "timestamp": "2026-02-03",
+        "description": "Core features: has_transcript, transcribe_with_gemini, process_video Gemini fallback"
+      },
+      {
+        "phase": "check-phase1",
+        "timestamp": "2026-02-03",
+        "matchRate": 96.25,
+        "testsPassed": 18,
+        "testsTotal": 18
+      }
+    ]
+  }
+}

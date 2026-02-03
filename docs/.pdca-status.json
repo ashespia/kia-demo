@@ -1,0 +1,136 @@
+{
+  "version": "2.0",
+  "lastUpdated": "2026-02-03T10:41:29.561Z",
+  "activeFeatures": [
+    "kia-demo"
+  ],
+  "primaryFeature": "kia-demo",
+  "features": {
+    "kia-demo": {
+      "phase": "do",
+      "phaseNumber": 3,
+      "matchRate": null,
+      "iterationCount": 0,
+      "requirements": [],
+      "documents": {},
+      "timestamps": {
+        "started": "2026-02-03T08:48:10.425Z",
+        "lastUpdated": "2026-02-03T10:25:18.292Z"
+      }
+    }
+  },
+  "pipeline": {
+    "currentPhase": 1,
+    "level": "Dynamic",
+    "phaseHistory": []
+  },
+  "session": {
+    "startedAt": "2026-01-29T08:28:15.019Z",
+    "onboardingCompleted": false,
+    "lastActivity": "2026-02-03T10:41:29.561Z"
+  },
+  "history": [
+    {
+      "timestamp": "2026-02-03T08:48:10.425Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:48:21.910Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:48:33.496Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:49:14.857Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:49:30.697Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:49:40.147Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:50:02.796Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:51:01.738Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:52:25.056Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:52:36.945Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T08:52:45.559Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T09:04:37.089Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T09:05:04.545Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T09:23:49.385Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T09:23:58.808Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T09:24:06.257Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    },
+    {
+      "timestamp": "2026-02-03T10:25:18.292Z",
+      "feature": "kia-demo",
+      "phase": "do",
+      "action": "updated"
+    }
+  ]
+}

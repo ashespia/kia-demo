@@ -227,6 +227,185 @@ def process_video(settings: Settings, logger) -> bool:
         return False
 
 
+def process_gcs_video(settings: Settings, logger) -> bool:
+    """Process a GCS video: transcribe with Gemini and generate metadata CSV
+
+    Pipeline:
+    1. Transcribe video from GCS using Gemini 2.0 Flash
+    2. Save transcript to output-data/parsing/{video_name}.txt
+    3. Generate metadata using MetadataGenerator
+    4. Create CSV using CSVHandler
+    5. Upload CSV to output-data/{video_name}_metadata.csv
+
+    Reads GCS_VIDEO_PATH from environment variables.
+
+    Args:
+        settings: Settings instance
+        logger: Logger instance
+
+    Returns:
+        True if successful, False otherwise
+    """
+    try:
+        logger.info("=" * 60)
+        logger.info("Starting Kia Metadata Generator - GCS Video Mode")
+        logger.info("=" * 60)
+
+        gcs_video_path = os.getenv('GCS_VIDEO_PATH')
+        if not gcs_video_path:
+            logger.error("GCS_VIDEO_PATH environment variable is not set")
+            return False
+
+        if not gcs_video_path.startswith('gs://'):
+            logger.error(f"Invalid GCS path: {gcs_video_path}. Must start with 'gs://'")
+            return False
+
+        logger.info(f"GCS Video Path: {gcs_video_path}")
+
+        # Initialize components
+        logger.info("Initializing components...")
+        gcs_helper = GCSHelper(project_id=settings.gcp_project_id)
+        csv_handler = CSVHandler(gcs_helper=gcs_helper)
+        metadata_generator = MetadataGenerator()
+
+        # Extract video file name
+        video_file_name = gcs_video_path.split('/')[-1]
+        video_name_base = video_file_name.rsplit('.', 1)[0] if '.' in video_file_name else video_file_name
+
+        logger.info(f"Processing video: {video_file_name}")
+
+        # Step 1: Transcribe video with Gemini
+        logger.info("\n[STEP 1] Transcribing video with Gemini 2.0 Flash...")
+
+        try:
+            import google.genai as genai
+
+            # Initialize Gemini client
+            genai_client = genai.Client(
+                vertexai=True,
+                project=settings.gcp_project_id,
+                location=os.getenv('VERTEX_AI_LOCATION', 'us-central1')
+            )
+
+            # Create video part from GCS URI
+            video_part = genai.types.Part.from_uri(
+                file_uri=gcs_video_path,
+                mime_type=_get_video_mime_type(gcs_video_path)
+            )
+
+            # Transcription prompt
+            prompt = """당신은 전문 음성 전사 시스템입니다.
+첨부된 영상의 음성을 정확하게 텍스트로 변환해주세요.
+
+규칙:
+1. 모든 말을 그대로 받아 적어주세요 (Verbatim transcription)
+2. 문법 교정이나 수정을 하지 마세요
+3. 한국어와 영어를 구분하여 처리해주세요
+4. 알아듣기 어려운 부분은 [inaudible]로 표시해주세요
+
+출력 형식:
+순수 텍스트만 출력하세요. 설명이나 주석을 추가하지 마세요."""
+
+            response = genai_client.models.generate_content(
+                model='gemini-2.0-flash',
+                contents=[video_part, prompt]
+            )
+
+            transcript_text = response.text.strip()
+            logger.info(f"Transcription completed: {len(transcript_text)} characters")
+
+        except Exception as e:
+            logger.error(f"Failed to transcribe video with Gemini: {e}")
+            return False
+
+        # Step 2: Save transcript to parsing folder
+        logger.info("\n[STEP 2] Saving transcript to GCS parsing folder...")
+
+        parsing_file_name = f"{video_name_base}.txt"
+        parsing_blob_path = f"output-data/parsing/{parsing_file_name}"
+
+        parsing_gcs_uri = gcs_helper.upload_from_string(
+            bucket_name=settings.gcs_output_bucket,
+            blob_name=parsing_blob_path,
+            content=transcript_text,
+            content_type='text/plain',
+            encoding='utf-8-sig'
+        )
+        logger.info(f"Transcript saved to: {parsing_gcs_uri}")
+
+        # Step 3: Generate metadata
+        logger.info("\n[STEP 3] Generating metadata...")
+
+        full_text = (
+            f"[Video File] {video_file_name}\n"
+            f"[GCS Path] {gcs_video_path}\n"
+            f"[Transcript Source] gemini_transcription\n\n"
+            f"[Transcript]\n{transcript_text}"
+        )
+
+        extracted_data = {
+            'full_text': full_text,
+            'gcs_uri': gcs_video_path,
+            'transcript_source': 'gemini_transcription',
+        }
+
+        metadata = metadata_generator.generate_metadata(extracted_data, source_type='video')
+        metadata['transcript_source'] = 'gemini_transcription'
+
+        logger.info("Metadata generation completed")
+
+        # Step 4: Create CSV
+        logger.info("\n[STEP 4] Creating CSV file...")
+
+        df = csv_handler.create_dataframe([metadata])
+
+        # Step 5: Upload CSV to GCS
+        logger.info("\n[STEP 5] Uploading CSV to GCS...")
+
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        output_file_name = f"{video_name_base}_{timestamp}_metadata.csv"
+
+        gcs_uri = csv_handler.save_to_gcs(
+            df=df,
+            bucket_name=settings.gcs_output_bucket,
+            blob_path="output-data",
+            file_name=output_file_name
+        )
+
+        # Generate and display report
+        logger.info("\n" + "=" * 60)
+        logger.info("GCS VIDEO PROCESSING COMPLETE")
+        logger.info("=" * 60)
+        report = csv_handler.generate_report(df)
+        print(report)
+
+        logger.info(f"\n[SUCCESS] Transcript saved to: {parsing_gcs_uri}")
+        logger.info(f"[SUCCESS] CSV saved to GCS: {gcs_uri}")
+
+        return True
+
+    except Exception as e:
+        logger.error(f"\n[ERROR] Error processing GCS video: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+
+def _get_video_mime_type(path: str) -> str:
+    """Get MIME type from video file path"""
+    ext = path.lower().split('.')[-1] if '.' in path else ''
+    mime_map = {
+        'mp4': 'video/mp4',
+        'avi': 'video/x-msvideo',
+        'mov': 'video/quicktime',
+        'mkv': 'video/x-matroska',
+        'webm': 'video/webm',
+        'wmv': 'video/x-ms-wmv',
+        'flv': 'video/x-flv',
+    }
+    return mime_map.get(ext, 'video/mp4')
+
+
 def process_batch_files(settings: Settings, logger) -> bool:
     """Process multiple files from GCS folder
     
@@ -382,6 +561,11 @@ def main():
         help='Process YouTube video from YOUTUBE_URL env var (video mode)'
     )
     parser.add_argument(
+        '--gcs-video',
+        action='store_true',
+        help='Process GCS video from GCS_VIDEO_PATH env var (GCS video mode with Gemini transcription)'
+    )
+    parser.add_argument(
         '--verbose',
         action='store_true',
         help='Enable verbose logging'
@@ -404,7 +588,9 @@ def main():
         sys.exit(1)
     
     # Process files
-    if args.video:
+    if args.gcs_video:
+        success = process_gcs_video(settings, logger)
+    elif args.video:
         success = process_video(settings, logger)
     elif args.batch:
         success = process_batch_files(settings, logger)
