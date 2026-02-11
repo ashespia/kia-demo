@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>데이터 상세 - Kia Data Asset Admin</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <style>
+    .detail-layout {
+      display: grid;
+      grid-template-columns: 1fr 400px;
+      gap: var(--space-6);
+    }
+
+    @media (max-width: 1200px) {
+      .detail-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Content Preview */
+    .content-preview {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .preview-tabs {
+      display: flex;
+      gap: var(--space-1);
+    }
+
+    .preview-tab {
+      padding: var(--space-2) var(--space-3);
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+    }
+
+    .preview-tab:hover {
+      background-color: var(--gray-100);
+    }
+
+    .preview-tab.active {
+      background-color: var(--kia-live-red);
+      color: var(--kia-polar-white);
+    }
+
+    .preview-body {
+      padding: var(--space-4);
+      min-height: 400px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+
+    .preview-text {
+      font-size: var(--text-sm);
+      line-height: var(--leading-relaxed);
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      font-family: var(--font-family-mono);
+    }
+
+    .preview-video {
+      width: 100%;
+      aspect-ratio: 16/9;
+      background-color: var(--kia-midnight-black);
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gray-500);
+    }
+
+    /* Metadata Form */
+    .metadata-panel {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .metadata-card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+    }
+
+    .metadata-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .metadata-title {
+      font-size: var(--text-base);
+      font-weight: var(--font-semibold);
+    }
+
+    .metadata-body {
+      padding: var(--space-4);
+    }
+
+    .metadata-field {
+      margin-bottom: var(--space-4);
+    }
+
+    .metadata-field:last-child {
+      margin-bottom: 0;
+    }
+
+    .metadata-field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-2);
+    }
+
+    .metadata-field-label {
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      color: var(--text-primary);
+    }
+
+    .metadata-field-auto {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+    }
+
+    .metadata-field-auto.changed {
+      color: var(--color-warning);
+    }
+
+    .field-unknown {
+      border-color: var(--color-error);
+      background-color: var(--color-error-light);
+    }
+
+    .field-unknown-label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-1);
+      margin-top: var(--space-1);
+      font-size: var(--text-xs);
+      color: var(--color-error);
+    }
+
+    /* History Timeline */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-item {
+      display: flex;
+      gap: var(--space-3);
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-dot {
+      width: 8px;
+      height: 8px;
+      margin-top: 6px;
+      background-color: var(--gray-300);
+      border-radius: var(--radius-full);
+      flex-shrink: 0;
+    }
+
+    .history-dot.current {
+      background-color: var(--kia-live-red);
+    }
+
+    .history-content {
+      flex: 1;
+    }
+
+    .history-action {
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+    }
+
+    .history-meta {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      margin-top: 2px;
+    }
+
+    .metadata-footer {
+      display: flex;
+      gap: var(--space-3);
+      padding: var(--space-4);
+      border-top: 1px solid var(--border-light);
+      background-color: var(--gray-50);
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    }
+
+    .file-info {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: var(--space-3);
+    }
+
+    .file-info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .file-info-label {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+    }
+
+    .file-info-value {
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      color: var(--text-primary);
+    }
+
+    .nav-buttons {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+  </style>
+</head>
+<body data-page="DataDetail">
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="sidebar-logo">
+          <svg viewBox="0 0 87 22" fill="currentColor" width="60">
+            <path d="M0 21.5V0.5H6.5V8L14 0.5H22L12.5 10L22 21.5H14L6.5 13V21.5H0Z"/>
+            <path d="M25 21.5V0.5H31.5V21.5H25Z"/>
+            <path d="M36 21.5L47 0.5H54L65 21.5H58L56.5 18H44.5L43 21.5H36ZM46.5 13H54.5L50.5 5L46.5 13Z"/>
+          </svg>
+          <span class="sidebar-logo-text">Data Asset Admin</span>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">인제스천</div>
+          <a href="index.html" class="sidebar-nav-item">
+            <span data-icon="dashboard"></span>
+            <span>대시보드</span>
+          </a>
+          <a href="data-list.html" class="sidebar-nav-item active">
+            <span data-icon="data"></span>
+            <span>데이터 관리</span>
+            <span class="sidebar-nav-badge">45</span>
+          </a>
+          <a href="upload.html" class="sidebar-nav-item">
+            <span data-icon="upload"></span>
+            <span>업로드</span>
+          </a>
+          <a href="master-table.html" class="sidebar-nav-item">
+            <span data-icon="table"></span>
+            <span>마스터 테이블</span>
+          </a>
+          <a href="labeling-policy.html" class="sidebar-nav-item">
+            <span data-icon="tag"></span>
+            <span>라벨링 정책</span>
+          </a>
+        </div>
+
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">익스포트</div>
+          <a href="export.html" class="sidebar-nav-item">
+            <span data-icon="cloud"></span>
+            <span>서비스 등록</span>
+          </a>
+          <a href="export-policy.html" class="sidebar-nav-item">
+            <span data-icon="share"></span>
+            <span>익스포트 정책</span>
+          </a>
+          <a href="transfer-logs.html" class="sidebar-nav-item">
+            <span data-icon="activity"></span>
+            <span>전송 모니터링</span>
+          </a>
+        </div>
+
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">시스템 운영</div>
+          <a href="metrics.html" class="sidebar-nav-item">
+            <span data-icon="pieChart"></span>
+            <span>운영지표</span>
+          </a>
+          <a href="logs.html" class="sidebar-nav-item">
+            <span data-icon="monitor"></span>
+            <span>로그 모니터링</span>
+          </a>
+          <a href="users.html" class="sidebar-nav-item">
+            <span data-icon="user"></span>
+            <span>사용자 관리</span>
+          </a>
+          <a href="settings.html" class="sidebar-nav-item">
+            <span data-icon="settings"></span>
+            <span>설정</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="sidebar-toggle">
+          <span data-icon="chevronLeft"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <nav class="header-breadcrumb">
+            <a href="index.html">대시보드</a>
+            <span>/</span>
+            <a href="data-list.html">데이터 관리</a>
+            <span>/</span>
+            <span>DOC-003</span>
+          </nav>
+        </div>
+        <div class="header-right">
+          <div class="nav-buttons">
+            <button class="btn btn-ghost btn-icon" title="이전">
+              <span data-icon="chevronLeft"></span>
+            </button>
+            <button class="btn btn-ghost btn-icon" title="다음">
+              <span data-icon="chevronRight"></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Sportage_HowTo_EN.mp4</h1>
+            <p class="page-subtitle">DOC-003 • 비디오 • 검토 필요</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-outline">
+              <span data-icon="download" data-icon-size="16"></span>
+              다운로드
+            </button>
+            <button class="btn btn-danger" onclick="deleteData()">
+              <span data-icon="delete" data-icon-size="16"></span>
+              삭제
+            </button>
+          </div>
+        </div>
+
+        <div class="detail-layout">
+          <!-- Content Preview -->
+          <div class="content-preview">
+            <div class="preview-header">
+              <div class="preview-tabs">
+                <button class="preview-tab active" data-tab="transcript">추출 텍스트</button>
+                <button class="preview-tab" data-tab="original">원본 미리보기</button>
+              </div>
+              <button class="btn btn-ghost btn-sm">
+                <span data-icon="download" data-icon-size="14"></span>
+                텍스트 다운로드
+              </button>
+            </div>
+            <div class="preview-body">
+              <div class="preview-text" id="transcriptView">안녕하세요, 오늘은 스포티지의 무광 페인트 관리 방법에 대해 알려드리겠습니다.
+
+무광 페인트는 일반 광택 페인트와 다르게 관리해야 합니다.
+
+첫째, 세차 시 연마제가 포함된 세제를 사용하지 마세요.
+둘째, 왁스나 코팅제를 바르면 안 됩니다.
+셋째, 스팀 세차를 피하세요.
+
+무광 페인트 전용 세제를 사용하시고,
+마른 천으로 부드럽게 닦아주시면 됩니다.
+
+자세한 내용은 차량 매뉴얼을 참고해 주세요.
+기아자동차 고객센터: 080-200-2000
+
+감사합니다.</div>
+              <div class="preview-video" id="originalView" style="display: none;">
+                <span data-icon="video" data-icon-size="48"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Metadata Panel -->
+          <div class="metadata-panel">
+            <!-- File Info -->
+            <div class="metadata-card">
+              <div class="metadata-header">
+                <h3 class="metadata-title">파일 정보</h3>
+              </div>
+              <div class="metadata-body">
+                <div class="file-info">
+                  <div class="file-info-item">
+                    <span class="file-info-label">파일명</span>
+                    <span class="file-info-value">Sportage_HowTo_EN.mp4</span>
+                  </div>
+                  <div class="file-info-item">
+                    <span class="file-info-label">크기</span>
+                    <span class="file-info-value">128.5 MB</span>
+                  </div>
+                  <div class="file-info-item">
+                    <span class="file-info-label">형식</span>
+                    <span class="file-info-value">VIDEO</span>
+                  </div>
+                  <div class="file-info-item">
+                    <span class="file-info-label">등록일</span>
+                    <span class="file-info-value">2026-02-08</span>
+                  </div>
+                  <div class="file-info-item">
+                    <span class="file-info-label">출처</span>
+                    <span class="file-info-value">YOUTUBE</span>
+                  </div>
+                  <div class="file-info-item">
+                    <span class="file-info-label">언어</span>
+                    <span class="file-info-value">KO</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Metadata Edit -->
+            <form id="metadataForm" class="metadata-card">
+              <div class="metadata-header">
+                <h3 class="metadata-title">메타데이터</h3>
+                <span class="badge badge-error">2개 UNKNOWN</span>
+              </div>
+              <div class="metadata-body">
+                <!-- Type Field -->
+                <div class="metadata-field">
+                  <div class="metadata-field-header">
+                    <label class="metadata-field-label">Type (유형)</label>
+                    <span class="metadata-field-auto">
+                      <span data-icon="alertCircle" data-icon-size="12"></span>
+                      자동: UNKNOWN
+                    </span>
+                  </div>
+                  <select class="form-select field-unknown" name="type" required>
+                    <option value="">선택하세요</option>
+                    <option value="brand">브랜드</option>
+                    <option value="vehicle">차종정보</option>
+                    <option value="tech" selected>기술정보</option>
+                    <option value="business">비즈니스</option>
+                    <option value="customer">고객정보</option>
+                  </select>
+                  <div class="field-unknown-label">
+                    <span data-icon="alertCircle" data-icon-size="12"></span>
+                    필수 입력 항목입니다
+                  </div>
+                </div>
+
+                <!-- Model Field -->
+                <div class="metadata-field">
+                  <div class="metadata-field-header">
+                    <label class="metadata-field-label">Model (차종)</label>
+                    <span class="metadata-field-auto">
+                      <span data-icon="alertCircle" data-icon-size="12"></span>
+                      자동: UNKNOWN
+                    </span>
+                  </div>
+                  <select class="form-select field-unknown" name="model" required>
+                    <option value="">선택하세요</option>
+                    <option value="ev6">EV6</option>
+                    <option value="ev9">EV9</option>
+                    <option value="sportage" selected>Sportage</option>
+                    <option value="sorento">Sorento</option>
+                    <option value="k5">K5</option>
+                    <option value="k8">K8</option>
+                    <option value="carnival">Carnival</option>
+                  </select>
+                  <div class="field-unknown-label">
+                    <span data-icon="alertCircle" data-icon-size="12"></span>
+                    필수 입력 항목입니다
+                  </div>
+                </div>
+
+                <!-- Region Field -->
+                <div class="metadata-field">
+                  <div class="metadata-field-header">
+                    <label class="metadata-field-label">Region (지역)</label>
+                    <span class="metadata-field-auto changed">
+                      <span data-icon="checkCircle" data-icon-size="12"></span>
+                      자동: KOREA
+                    </span>
+                  </div>
+                  <select class="form-select" name="region">
+                    <option value="common">COMMON</option>
+                    <option value="korea" selected>A1 (Korea)</option>
+                    <option value="apac">A2 (APAC)</option>
+                    <option value="na">B1 (North America)</option>
+                    <option value="eu">C1 (Europe)</option>
+                  </select>
+                </div>
+
+                <!-- Country Field -->
+                <div class="metadata-field">
+                  <div class="metadata-field-header">
+                    <label class="metadata-field-label">Country (국가)</label>
+                    <span class="metadata-field-auto">
+                      <span data-icon="checkCircle" data-icon-size="12"></span>
+                      자동: KR
+                    </span>
+                  </div>
+                  <select class="form-select" name="country">
+                    <option value="common">COMMON</option>
+                    <option value="kr" selected>KR (대한민국)</option>
+                    <option value="us">US (미국)</option>
+                    <option value="cn">CN (중국)</option>
+                    <option value="de">DE (독일)</option>
+                  </select>
+                </div>
+
+                <!-- xEV Field -->
+                <div class="metadata-field">
+                  <div class="metadata-field-header">
+                    <label class="metadata-field-label">xEV (전동화)</label>
+                    <span class="metadata-field-auto">
+                      <span data-icon="checkCircle" data-icon-size="12"></span>
+                      자동: ICE
+                    </span>
+                  </div>
+                  <select class="form-select" name="xev">
+                    <option value="null">NULL</option>
+                    <option value="ice" selected>ICE</option>
+                    <option value="hev">HEV (Hybrid)</option>
+                    <option value="phev">PHEV (Plugin Hybrid)</option>
+                    <option value="ev">EV</option>
+                  </select>
+                </div>
+
+                <!-- Year Fields -->
+                <div class="metadata-field">
+                  <div class="metadata-field-header">
+                    <label class="metadata-field-label">연식</label>
+                  </div>
+                  <div style="display: flex; gap: var(--space-2); align-items: center;">
+                    <input type="number" class="form-input" name="year1" value="2024" min="2000" max="2030" style="width: 100px;">
+                    <span>~</span>
+                    <input type="number" class="form-input" name="year2" value="2025" min="2000" max="2030" style="width: 100px;">
+                  </div>
+                </div>
+
+                <!-- Content Summary -->
+                <div class="metadata-field">
+                  <div class="metadata-field-header">
+                    <label class="metadata-field-label">내용 요약</label>
+                  </div>
+                  <textarea class="form-textarea" name="summary" rows="3" placeholder="100자 이내로 요약">스포티지 무광 페인트 관리 방법 안내 영상. 세차 시 주의사항과 전용 세제 사용법 설명.</textarea>
+                </div>
+              </div>
+              <div class="metadata-footer">
+                <button type="button" class="btn btn-outline flex-1" onclick="resetForm()">초기화</button>
+                <button type="submit" class="btn btn-primary flex-1">저장</button>
+              </div>
+            </form>
+
+            <!-- History -->
+            <div class="metadata-card">
+              <div class="metadata-header">
+                <h3 class="metadata-title">수정 이력</h3>
+              </div>
+              <div class="metadata-body">
+                <div class="history-list">
+                  <div class="history-item">
+                    <div class="history-dot current"></div>
+                    <div class="history-content">
+                      <div class="history-action">최초 등록 (자동 라벨링)</div>
+                      <div class="history-meta">2026-02-08 10:15 • System</div>
+                    </div>
+                  </div>
+                  <div class="history-item">
+                    <div class="history-dot"></div>
+                    <div class="history-content">
+                      <div class="history-action">Gemini 전사 완료</div>
+                      <div class="history-meta">2026-02-08 10:14 • System</div>
+                    </div>
+                  </div>
+                  <div class="history-item">
+                    <div class="history-dot"></div>
+                    <div class="history-content">
+                      <div class="history-action">파일 업로드</div>
+                      <div class="history-meta">2026-02-08 10:12 • 김관리자</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" id="deleteModalBackdrop"></div>
+  <div class="modal" id="deleteModal">
+    <div class="modal-header">
+      <h3 class="modal-title">데이터 삭제</h3>
+      <button class="modal-close" data-modal-close="deleteModal">
+        <span data-icon="x"></span>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-error mb-4">
+        <span data-icon="alertTriangle" data-icon-size="20"></span>
+        <span>이 작업은 되돌릴 수 없습니다.</span>
+      </div>
+      <p>정말로 <strong>Sportage_HowTo_EN.mp4</strong>을(를) 삭제하시겠습니까?</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" data-modal-close="deleteModal">취소</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">삭제</button>
+    </div>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Preview tabs
+    document.querySelectorAll('.preview-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.preview-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+
+        const tabName = tab.dataset.tab;
+        document.getElementById('transcriptView').style.display = tabName === 'transcript' ? 'block' : 'none';
+        document.getElementById('originalView').style.display = tabName === 'original' ? 'flex' : 'none';
+      });
+    });
+
+    // Form submit
+    document.getElementById('metadataForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const formData = KiaAdmin.Forms.serialize(e.target);
+      console.log('Saving metadata:', formData);
+      KiaAdmin.UI.toast('메타데이터가 저장되었습니다', 'success');
+
+      // Remove unknown styling after save
+      document.querySelectorAll('.field-unknown').forEach(el => {
+        el.classList.remove('field-unknown');
+      });
+      document.querySelectorAll('.field-unknown-label').forEach(el => {
+        el.style.display = 'none';
+      });
+    });
+
+    function resetForm() {
+      document.getElementById('metadataForm').reset();
+    }
+
+    function deleteData() {
+      KiaAdmin.UI.openModal('deleteModal');
+    }
+
+    function confirmDelete() {
+      KiaAdmin.UI.closeModal('deleteModal');
+      KiaAdmin.UI.toast('데이터가 삭제되었습니다', 'success');
+      setTimeout(() => {
+        window.location.href = 'data-list.html';
+      }, 1000);
+    }
+  </script>
+</body>
+</html>

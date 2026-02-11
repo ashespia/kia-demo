@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>운영지표 - Kia Data Asset Admin</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <style>
+    /* Period Filter Section */
+    .period-filter {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-6);
+      padding: var(--space-4);
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+    }
+
+    .period-filter-label {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .period-buttons {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+
+    .period-btn {
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      color: var(--text-secondary);
+      background-color: var(--gray-50);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      transition: all var(--transition-fast);
+      cursor: pointer;
+    }
+
+    .period-btn:hover {
+      background-color: var(--gray-100);
+      border-color: var(--border-medium);
+    }
+
+    .period-btn.active {
+      background-color: var(--kia-live-red);
+      border-color: var(--kia-live-red);
+      color: var(--kia-polar-white);
+    }
+
+    .date-range {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      margin-left: auto;
+    }
+
+    .date-input {
+      padding: var(--space-2) var(--space-3);
+      font-size: var(--text-sm);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+    }
+
+    /* Data Volume Cards */
+    .data-volume-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    @media (max-width: 1200px) {
+      .data-volume-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: var(--space-5);
+    }
+
+    .metric-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-4);
+    }
+
+    .metric-card-label {
+      font-size: var(--text-sm);
+      font-weight: var(--font-semibold);
+      color: var(--text-secondary);
+    }
+
+    .metric-card-icon {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, var(--kia-live-red) 0%, var(--kia-dark-red) 100%);
+      color: var(--kia-polar-white);
+      border-radius: var(--radius-md);
+    }
+
+    .metric-card-value {
+      font-size: var(--text-4xl);
+      font-weight: var(--font-bold);
+      color: var(--text-primary);
+      line-height: 1.2;
+      margin-bottom: var(--space-2);
+    }
+
+    .metric-card-trend {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-1);
+      font-size: var(--text-sm);
+      color: var(--color-success);
+      margin-bottom: var(--space-4);
+    }
+
+    /* Mini Trend Chart */
+    .mini-trend-chart {
+      height: 60px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 2px;
+      margin-top: var(--space-4);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border-light);
+    }
+
+    .mini-bar {
+      flex: 1;
+      background: linear-gradient(180deg, rgba(194, 26, 48, 0.6) 0%, rgba(194, 26, 48, 0.2) 100%);
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      transition: all var(--transition-fast);
+    }
+
+    .mini-bar:hover {
+      background: linear-gradient(180deg, rgba(194, 26, 48, 0.8) 0%, rgba(194, 26, 48, 0.4) 100%);
+    }
+
+    /* Metrics Section Grid */
+    .metrics-section-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    @media (max-width: 1200px) {
+      .metrics-section-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metrics-section {
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: var(--space-6);
+    }
+
+    .metrics-section-title {
+      font-size: var(--text-xl);
+      font-weight: var(--font-bold);
+      color: var(--text-primary);
+      margin-bottom: var(--space-1);
+      padding-bottom: var(--space-4);
+      border-bottom: 2px solid var(--kia-live-red);
+    }
+
+    .metrics-section-subtitle {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      margin-bottom: var(--space-5);
+      margin-top: calc(var(--space-2) * -1);
+    }
+
+    /* Individual Metric Item */
+    .metric-item {
+      margin-bottom: var(--space-5);
+      padding-bottom: var(--space-5);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .metric-item:last-child {
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .metric-item-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-2);
+    }
+
+    .metric-item-label {
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      color: var(--text-secondary);
+    }
+
+    .metric-item-value {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      color: var(--kia-live-red);
+    }
+
+    /* Progress Bar */
+    .metric-progress {
+      height: 12px;
+      background-color: var(--gray-100);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+      margin-bottom: var(--space-2);
+    }
+
+    .metric-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--kia-live-red) 0%, var(--kia-dark-red) 100%);
+      border-radius: var(--radius-full);
+      transition: width var(--transition-slow);
+      position: relative;
+    }
+
+    .metric-progress-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%);
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .metric-formula {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+      font-style: italic;
+      margin-top: var(--space-1);
+    }
+
+    /* Donut Chart (CSS Only) */
+    .donut-chart-container {
+      display: flex;
+      align-items: center;
+      gap: var(--space-6);
+      margin-top: var(--space-4);
+    }
+
+    .donut-chart {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: conic-gradient(
+        var(--kia-live-red) 0deg,
+        var(--kia-live-red) calc(3.6deg * var(--percentage)),
+        var(--gray-200) calc(3.6deg * var(--percentage)),
+        var(--gray-200) 360deg
+      );
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .donut-chart::before {
+      content: '';
+      width: 80px;
+      height: 80px;
+      background-color: var(--bg-secondary);
+      border-radius: 50%;
+      position: absolute;
+    }
+
+    .donut-chart-value {
+      position: relative;
+      z-index: 1;
+      font-size: var(--text-lg);
+      font-weight: var(--font-bold);
+      color: var(--kia-live-red);
+    }
+
+    .donut-legend {
+      flex: 1;
+    }
+
+    .donut-legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: var(--space-2) 0;
+      font-size: var(--text-sm);
+    }
+
+    .donut-legend-label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .donut-legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    /* Bar Chart for Services */
+    .service-bars {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+      margin-top: var(--space-4);
+    }
+
+    .service-bar-item {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+    }
+
+    .service-bar-label {
+      width: 100px;
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .service-bar-track {
+      flex: 1;
+      height: 24px;
+      background-color: var(--gray-100);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .service-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--kia-live-red) 0%, var(--kia-dark-red) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: var(--space-2);
+      transition: width var(--transition-slow);
+    }
+
+    .service-bar-value {
+      font-size: var(--text-xs);
+      font-weight: var(--font-semibold);
+      color: var(--kia-polar-white);
+      text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+
+    /* Automation Index - Hero Card */
+    .automation-index-card {
+      background: linear-gradient(135deg, #FFF5F7 0%, #FFFFFF 100%);
+      border: 3px solid var(--kia-live-red);
+      border-radius: var(--radius-xl);
+      padding: var(--space-8);
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(194, 26, 48, 0.15);
+    }
+
+    .automation-index-label {
+      font-size: var(--text-lg);
+      font-weight: var(--font-semibold);
+      color: var(--kia-live-red);
+      margin-bottom: var(--space-3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .automation-index-value {
+      font-size: 4.5rem;
+      font-weight: var(--font-bold);
+      color: var(--kia-live-red);
+      line-height: 1;
+      margin-bottom: var(--space-3);
+      text-shadow: 0 2px 4px rgba(194, 26, 48, 0.1);
+    }
+
+    .automation-index-trend {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-base);
+      color: var(--color-success);
+      margin-bottom: var(--space-4);
+    }
+
+    .automation-index-formula {
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+      font-style: italic;
+      padding-top: var(--space-4);
+      border-top: 2px solid var(--border-light);
+    }
+
+    .automation-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+      margin-top: var(--space-6);
+    }
+
+    .automation-breakdown-item {
+      padding: var(--space-4);
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      text-align: center;
+    }
+
+    .automation-breakdown-value {
+      font-size: var(--text-xl);
+      font-weight: var(--font-bold);
+      color: var(--text-primary);
+      margin-bottom: var(--space-1);
+    }
+
+    .automation-breakdown-label {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+    }
+
+    @media (max-width: 768px) {
+      .automation-breakdown {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body data-page="Metrics">
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="sidebar-logo">
+          <svg viewBox="0 0 87 22" fill="currentColor" width="60">
+            <path d="M0 21.5V0.5H6.5V8L14 0.5H22L12.5 10L22 21.5H14L6.5 13V21.5H0Z"/>
+            <path d="M25 21.5V0.5H31.5V21.5H25Z"/>
+            <path d="M36 21.5L47 0.5H54L65 21.5H58L56.5 18H44.5L43 21.5H36ZM46.5 13H54.5L50.5 5L46.5 13Z"/>
+          </svg>
+          <span class="sidebar-logo-text">Data Asset Admin</span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">A. 인제스천</div>
+          <a href="index.html" class="sidebar-nav-item">
+            <span data-icon="dashboard"></span>
+            <span>대시보드</span>
+          </a>
+          <a href="data-list.html" class="sidebar-nav-item">
+            <span data-icon="data"></span>
+            <span>데이터 관리</span>
+          </a>
+          <a href="upload.html" class="sidebar-nav-item">
+            <span data-icon="upload"></span>
+            <span>업로드</span>
+          </a>
+          <a href="master-table.html" class="sidebar-nav-item">
+            <span data-icon="table"></span>
+            <span>마스터 테이블</span>
+          </a>
+          <a href="labeling-policy.html" class="sidebar-nav-item">
+            <span data-icon="tag"></span>
+            <span>라벨링 정책</span>
+          </a>
+        </div>
+
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">B. 익스포트</div>
+          <a href="service-registration.html" class="sidebar-nav-item">
+            <span data-icon="cloud"></span>
+            <span>서비스 등록</span>
+          </a>
+          <a href="export-policy.html" class="sidebar-nav-item">
+            <span data-icon="share"></span>
+            <span>익스포트 정책</span>
+          </a>
+          <a href="export-monitoring.html" class="sidebar-nav-item">
+            <span data-icon="activity"></span>
+            <span>전송 모니터링</span>
+          </a>
+        </div>
+
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">C. 시스템 운영</div>
+          <a href="metrics.html" class="sidebar-nav-item active">
+            <span data-icon="trendUp"></span>
+            <span>운영지표</span>
+          </a>
+          <a href="logs.html" class="sidebar-nav-item">
+            <span data-icon="monitor"></span>
+            <span>로그 모니터링</span>
+          </a>
+          <a href="user-management.html" class="sidebar-nav-item">
+            <span data-icon="user"></span>
+            <span>사용자 관리</span>
+          </a>
+          <a href="#" class="sidebar-nav-item">
+            <span data-icon="settings"></span>
+            <span>설정</span>
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button class="sidebar-toggle">
+          <span data-icon="chevronLeft"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-left">
+          <h1 class="header-title">운영지표</h1>
+        </div>
+        <div class="header-right">
+          <div class="header-search">
+            <span data-icon="search" data-icon-size="16"></span>
+            <input type="text" placeholder="검색...">
+          </div>
+          <div class="header-notifications dropdown">
+            <button class="btn btn-ghost btn-icon dropdown-trigger">
+              <span data-icon="bell"></span>
+              <span class="header-notifications-badge">3</span>
+            </button>
+          </div>
+          <div class="header-user dropdown">
+            <div class="dropdown-trigger" style="display: flex; align-items: center; gap: var(--space-3);">
+              <div class="header-user-info">
+                <div class="header-user-name">김관리자</div>
+                <div class="header-user-role">AICX팀</div>
+              </div>
+              <div class="avatar">김</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <div class="page-content">
+        <!-- Period Filter -->
+        <div class="period-filter">
+          <span class="period-filter-label">기간 선택</span>
+          <div class="period-buttons">
+            <button class="period-btn" data-period="today">오늘</button>
+            <button class="period-btn" data-period="7days">7일</button>
+            <button class="period-btn active" data-period="30days">30일</button>
+            <button class="period-btn" data-period="90days">90일</button>
+          </div>
+          <div class="date-range">
+            <input type="date" class="date-input" id="startDate" value="2026-01-12">
+            <span style="color: var(--text-tertiary);">~</span>
+            <input type="date" class="date-input" id="endDate" value="2026-02-11">
+          </div>
+        </div>
+
+        <!-- Section 1: Data Volume -->
+        <div class="data-volume-grid">
+          <!-- Storage Volume -->
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">저장량</span>
+              <div class="metric-card-icon">
+                <span data-icon="data" data-icon-size="18"></span>
+              </div>
+            </div>
+            <div class="metric-card-value">2.4 TB</div>
+            <div class="metric-card-trend">
+              <span data-icon="trendUp" data-icon-size="14"></span>
+              <span>+180 GB 이번주</span>
+            </div>
+            <div class="mini-trend-chart">
+              <div class="mini-bar" style="height: 55%;"></div>
+              <div class="mini-bar" style="height: 65%;"></div>
+              <div class="mini-bar" style="height: 48%;"></div>
+              <div class="mini-bar" style="height: 72%;"></div>
+              <div class="mini-bar" style="height: 68%;"></div>
+              <div class="mini-bar" style="height: 80%;"></div>
+              <div class="mini-bar" style="height: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Document Count -->
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">수집 문서 개수</span>
+              <div class="metric-card-icon">
+                <span data-icon="fileText" data-icon-size="18"></span>
+              </div>
+            </div>
+            <div class="metric-card-value">1,234</div>
+            <div class="metric-card-trend">
+              <span data-icon="trendUp" data-icon-size="14"></span>
+              <span>+42 이번 달</span>
+            </div>
+            <div class="mini-trend-chart">
+              <div class="mini-bar" style="height: 40%;"></div>
+              <div class="mini-bar" style="height: 55%;"></div>
+              <div class="mini-bar" style="height: 50%;"></div>
+              <div class="mini-bar" style="height: 70%;"></div>
+              <div class="mini-bar" style="height: 65%;"></div>
+              <div class="mini-bar" style="height: 85%;"></div>
+              <div class="mini-bar" style="height: 100%;"></div>
+            </div>
+          </div>
+
+          <!-- Preprocessed JSON Count -->
+          <div class="metric-card">
+            <div class="metric-card-header">
+              <span class="metric-card-label">전처리 완료 JSON</span>
+              <div class="metric-card-icon">
+                <span data-icon="checkCircle" data-icon-size="18"></span>
+              </div>
+            </div>
+            <div class="metric-card-value">1,189</div>
+            <div class="metric-card-trend">
+              <span data-icon="trendUp" data-icon-size="14"></span>
+              <span>+38 이번 달</span>
+            </div>
+            <div class="mini-trend-chart">
+              <div class="mini-bar" style="height: 42%;"></div>
+              <div class="mini-bar" style="height: 52%;"></div>
+              <div class="mini-bar" style="height: 48%;"></div>
+              <div class="mini-bar" style="height: 68%;"></div>
+              <div class="mini-bar" style="height: 62%;"></div>
+              <div class="mini-bar" style="height: 82%;"></div>
+              <div class="mini-bar" style="height: 96%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 2 & 3: Utilization and Operational Efficiency -->
+        <div class="metrics-section-grid">
+          <!-- Left: Utilization Metrics -->
+          <div class="metrics-section">
+            <h2 class="metrics-section-title">활용성 및 접근성</h2>
+
+            <!-- Data Provision Rate -->
+            <div class="metric-item">
+              <div class="metric-item-header">
+                <span class="metric-item-label">데이터 제공률</span>
+                <span class="metric-item-value">85.2%</span>
+              </div>
+              <div class="metric-progress">
+                <div class="metric-progress-bar" style="width: 85.2%;"></div>
+              </div>
+              <div class="metric-formula">제공 데이터 / 저장 데이터 × 100</div>
+
+              <!-- Donut Chart -->
+              <div class="donut-chart-container">
+                <div class="donut-chart" style="--percentage: 85.2">
+                  <div class="donut-chart-value">85.2%</div>
+                </div>
+                <div class="donut-legend">
+                  <div class="donut-legend-item">
+                    <div class="donut-legend-label">
+                      <div class="donut-legend-dot" style="background-color: var(--kia-live-red);"></div>
+                      <span>제공 중</span>
+                    </div>
+                    <strong>1,052</strong>
+                  </div>
+                  <div class="donut-legend-item">
+                    <div class="donut-legend-label">
+                      <div class="donut-legend-dot" style="background-color: var(--gray-200);"></div>
+                      <span>미제공</span>
+                    </div>
+                    <strong>182</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Data Utilization Rate -->
+            <div class="metric-item">
+              <div class="metric-item-header">
+                <span class="metric-item-label">데이터 활용율</span>
+                <span class="metric-item-value">78.3%</span>
+              </div>
+              <div class="metric-progress">
+                <div class="metric-progress-bar" style="width: 78.3%;"></div>
+              </div>
+              <div class="metric-formula">AI챗 로그 기반 RAG 답변 품질 80%+ 비율</div>
+            </div>
+
+            <!-- Common Data Provision Index -->
+            <div class="metric-item">
+              <div class="metric-item-header">
+                <span class="metric-item-label">공통 데이터제공률 인덱스</span>
+                <span class="metric-item-value">81.7%</span>
+              </div>
+              <div class="metric-progress">
+                <div class="metric-progress-bar" style="width: 81.7%;"></div>
+              </div>
+              <div class="metric-formula">Σ(서비스별 활용율) / AI 서비스 수</div>
+
+              <!-- Service Breakdown Bars -->
+              <div class="service-bars">
+                <div class="service-bar-item">
+                  <span class="service-bar-label">AI 챗봇</span>
+                  <div class="service-bar-track">
+                    <div class="service-bar-fill" style="width: 88%;">
+                      <span class="service-bar-value">88%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="service-bar-item">
+                  <span class="service-bar-label">음성인식</span>
+                  <div class="service-bar-track">
+                    <div class="service-bar-fill" style="width: 82%;">
+                      <span class="service-bar-value">82%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="service-bar-item">
+                  <span class="service-bar-label">추천엔진</span>
+                  <div class="service-bar-track">
+                    <div class="service-bar-fill" style="width: 75%;">
+                      <span class="service-bar-value">75%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Operational Efficiency -->
+          <div class="metrics-section">
+            <h2 class="metrics-section-title">운영 효율성</h2>
+
+            <!-- Upload Automation Rate -->
+            <div class="metric-item">
+              <div class="metric-item-header">
+                <span class="metric-item-label">업로드 자동화율</span>
+                <span class="metric-item-value">96.5%</span>
+              </div>
+              <div class="metric-progress">
+                <div class="metric-progress-bar" style="width: 96.5%;"></div>
+              </div>
+              <div class="metric-formula">자동 업로드 / 전체 업로드 × 100</div>
+            </div>
+
+            <!-- Meta Labeling Automation Rate -->
+            <div class="metric-item">
+              <div class="metric-item-header">
+                <span class="metric-item-label">메타라벨링 자동화율</span>
+                <span class="metric-item-value">92.1%</span>
+              </div>
+              <div class="metric-progress">
+                <div class="metric-progress-bar" style="width: 92.1%;"></div>
+              </div>
+              <div class="metric-formula">자동 라벨링 / 전체 라벨링 × 100</div>
+            </div>
+
+            <!-- Data Provision Automation Rate -->
+            <div class="metric-item">
+              <div class="metric-item-header">
+                <span class="metric-item-label">데이터제공 자동화율</span>
+                <span class="metric-item-value">88.7%</span>
+              </div>
+              <div class="metric-progress">
+                <div class="metric-progress-bar" style="width: 88.7%;"></div>
+              </div>
+              <div class="metric-formula">자동 제공 서비스 / 전체 서비스 × 100</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Section 4: Automation Index - Hero Card -->
+        <div class="automation-index-card">
+          <div class="automation-index-label">
+            <span data-icon="activity" data-icon-size="24" style="vertical-align: middle; margin-right: 8px;"></span>
+            자동화 인덱스
+          </div>
+          <div class="automation-index-value">92.4%</div>
+          <div class="automation-index-trend">
+            <span data-icon="trendUp" data-icon-size="18"></span>
+            <span>+1.3% 전주 대비</span>
+          </div>
+          <div class="automation-index-formula">(업로드 자동화율 + 메타라벨링 자동화율 + 데이터제공 자동화율) ÷ 3</div>
+
+          <!-- Breakdown -->
+          <div class="automation-breakdown">
+            <div class="automation-breakdown-item">
+              <div class="automation-breakdown-value">96.5%</div>
+              <div class="automation-breakdown-label">업로드 자동화</div>
+            </div>
+            <div class="automation-breakdown-item">
+              <div class="automation-breakdown-value">92.1%</div>
+              <div class="automation-breakdown-label">라벨링 자동화</div>
+            </div>
+            <div class="automation-breakdown-item">
+              <div class="automation-breakdown-value">88.7%</div>
+              <div class="automation-breakdown-label">제공 자동화</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Period filter functionality
+    document.querySelectorAll('.period-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+
+        const period = this.dataset.period;
+        const endDate = new Date();
+        const startDate = new Date();
+
+        switch(period) {
+          case 'today':
+            // Same day
+            break;
+          case '7days':
+            startDate.setDate(endDate.getDate() - 7);
+            break;
+          case '30days':
+            startDate.setDate(endDate.getDate() - 30);
+            break;
+          case '90days':
+            startDate.setDate(endDate.getDate() - 90);
+            break;
+        }
+
+        document.getElementById('startDate').value = startDate.toISOString().split('T')[0];
+        document.getElementById('endDate').value = endDate.toISOString().split('T')[0];
+      });
+    });
+
+    // Date range change handler
+    document.getElementById('startDate').addEventListener('change', function() {
+      document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    });
+
+    document.getElementById('endDate').addEventListener('change', function() {
+      document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+    });
+  </script>
+</body>
+</html>

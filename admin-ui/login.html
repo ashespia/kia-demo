@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>로그인 - Kia Data Asset Admin</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      background-color: var(--kia-midnight-black);
+    }
+
+    .login-left {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-8);
+      background: linear-gradient(135deg, var(--kia-midnight-black) 0%, #0A2540 100%);
+      color: var(--kia-polar-white);
+    }
+
+    .login-branding {
+      text-align: center;
+      max-width: 400px;
+    }
+
+    .login-logo {
+      margin-bottom: var(--space-8);
+    }
+
+    .login-logo svg {
+      width: 120px;
+      height: auto;
+      fill: var(--kia-polar-white);
+    }
+
+    .login-tagline {
+      font-size: var(--text-3xl);
+      font-weight: var(--font-bold);
+      margin-bottom: var(--space-4);
+      line-height: var(--leading-tight);
+    }
+
+    .login-description {
+      font-size: var(--text-base);
+      color: var(--gray-400);
+      line-height: var(--leading-relaxed);
+    }
+
+    .login-features {
+      margin-top: var(--space-10);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .login-feature {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      font-size: var(--text-sm);
+      color: var(--gray-300);
+    }
+
+    .login-feature-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: rgba(194, 26, 48, 0.2);
+      border-radius: var(--radius-md);
+      color: var(--kia-live-red);
+    }
+
+    .login-right {
+      width: 480px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-8);
+      background-color: var(--kia-polar-white);
+    }
+
+    .login-form-container {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .login-title {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      color: var(--text-primary);
+      margin-bottom: var(--space-2);
+    }
+
+    .login-subtitle {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      margin-bottom: var(--space-8);
+    }
+
+    .login-form .form-group {
+      margin-bottom: var(--space-5);
+    }
+
+    .login-form .form-input {
+      height: 48px;
+      padding: var(--space-3) var(--space-4);
+      font-size: var(--text-base);
+    }
+
+    .login-form .btn {
+      width: 100%;
+      height: 48px;
+      font-size: var(--text-base);
+    }
+
+    .login-divider {
+      display: flex;
+      align-items: center;
+      margin: var(--space-6) 0;
+      color: var(--text-tertiary);
+      font-size: var(--text-sm);
+    }
+
+    .login-divider::before,
+    .login-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-light);
+    }
+
+    .login-divider span {
+      padding: 0 var(--space-4);
+    }
+
+    .login-sso {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-3);
+    }
+
+    .login-sso .btn {
+      width: 100%;
+      height: 48px;
+    }
+
+    .login-footer {
+      margin-top: var(--space-8);
+      text-align: center;
+      font-size: var(--text-sm);
+      color: var(--text-tertiary);
+    }
+
+    .login-footer a {
+      color: var(--kia-live-red);
+    }
+
+    .remember-me {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: var(--space-6);
+    }
+
+    .forgot-password {
+      font-size: var(--text-sm);
+      color: var(--kia-live-red);
+    }
+
+    @media (max-width: 1024px) {
+      .login-left {
+        display: none;
+      }
+
+      .login-right {
+        width: 100%;
+      }
+    }
+
+    .form-input-wrapper {
+      position: relative;
+    }
+
+    .form-input-icon {
+      position: absolute;
+      left: var(--space-4);
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-tertiary);
+      pointer-events: none;
+    }
+
+    .form-input-wrapper .form-input {
+      padding-left: 44px;
+    }
+
+    .password-toggle {
+      position: absolute;
+      right: var(--space-3);
+      top: 50%;
+      transform: translateY(-50%);
+      padding: var(--space-1);
+      color: var(--text-tertiary);
+      cursor: pointer;
+    }
+
+    .password-toggle:hover {
+      color: var(--text-primary);
+    }
+  </style>
+</head>
+<body data-page="login">
+  <div class="login-page">
+    <!-- Left Panel - Branding -->
+    <div class="login-left">
+      <div class="login-branding">
+        <div class="login-logo">
+          <svg viewBox="0 0 87 22" fill="currentColor">
+            <path d="M0 21.5V0.5H6.5V8L14 0.5H22L12.5 10L22 21.5H14L6.5 13V21.5H0Z"/>
+            <path d="M25 21.5V0.5H31.5V21.5H25Z"/>
+            <path d="M36 21.5L47 0.5H54L65 21.5H58L56.5 18H44.5L43 21.5H36ZM46.5 13H54.5L50.5 5L46.5 13Z"/>
+          </svg>
+        </div>
+        <h1 class="login-tagline">AI 챗봇 데이터<br>자산화 시스템</h1>
+        <p class="login-description">
+          메타데이터 라벨링, 데이터 인제스천 관리 및 모니터링을 위한 Admin Console입니다.
+        </p>
+        <div class="login-features">
+          <div class="login-feature">
+            <span class="login-feature-icon" data-icon="check"></span>
+            <span>메타데이터 자동 라벨링 (90%+ 정확도)</span>
+          </div>
+          <div class="login-feature">
+            <span class="login-feature-icon" data-icon="check"></span>
+            <span>문서/비디오 데이터 인제스천 파이프라인</span>
+          </div>
+          <div class="login-feature">
+            <span class="login-feature-icon" data-icon="check"></span>
+            <span>휴먼 리뷰 및 라벨 수정 인터페이스</span>
+          </div>
+          <div class="login-feature">
+            <span class="login-feature-icon" data-icon="check"></span>
+            <span>실시간 처리 현황 모니터링</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel - Login Form -->
+    <div class="login-right">
+      <div class="login-form-container">
+        <h2 class="login-title">로그인</h2>
+        <p class="login-subtitle">Kia Data Asset Admin에 오신 것을 환영합니다</p>
+
+        <form class="login-form" id="loginForm">
+          <div class="form-group">
+            <label class="form-label" for="email">이메일</label>
+            <div class="form-input-wrapper">
+              <span class="form-input-icon" data-icon="user" data-icon-size="18"></span>
+              <input type="email" id="email" name="email" class="form-input" placeholder="name@kia.com" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="password">비밀번호</label>
+            <div class="form-input-wrapper">
+              <span class="form-input-icon" data-icon="eye" data-icon-size="18"></span>
+              <input type="password" id="password" name="password" class="form-input" placeholder="비밀번호를 입력하세요" required>
+              <button type="button" class="password-toggle" onclick="togglePassword()">
+                <span data-icon="eye" data-icon-size="18"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="remember-me">
+            <label class="form-check">
+              <input type="checkbox" class="form-check-input" name="remember">
+              <span class="form-check-label">로그인 유지</span>
+            </label>
+            <a href="#" class="forgot-password">비밀번호 찾기</a>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-lg">로그인</button>
+        </form>
+
+        <div class="login-divider">
+          <span>또는</span>
+        </div>
+
+        <div class="login-sso">
+          <button type="button" class="btn btn-outline" onclick="handleSSOLogin('google')">
+            <svg width="18" height="18" viewBox="0 0 24 24">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+              <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Google 계정으로 로그인
+          </button>
+          <button type="button" class="btn btn-secondary" onclick="handleSSOLogin('kia')">
+            <svg width="18" height="18" viewBox="0 0 87 22" fill="currentColor">
+              <path d="M0 21.5V0.5H6.5V8L14 0.5H22L12.5 10L22 21.5H14L6.5 13V21.5H0Z"/>
+              <path d="M25 21.5V0.5H31.5V21.5H25Z"/>
+              <path d="M36 21.5L47 0.5H54L65 21.5H58L56.5 18H44.5L43 21.5H36Z"/>
+            </svg>
+            Kia SSO로 로그인
+          </button>
+        </div>
+
+        <div class="login-footer">
+          <p>계정이 없으신가요? <a href="#">관리자에게 문의</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    // Password visibility toggle
+    function togglePassword() {
+      const input = document.getElementById('password');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    // Login form submit
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+
+      try {
+        await KiaAdmin.Auth.login(email, password);
+        window.location.href = 'index.html';
+      } catch (error) {
+        KiaAdmin.UI.toast('로그인에 실패했습니다. 이메일과 비밀번호를 확인하세요.', 'error');
+      }
+    });
+
+    // SSO Login handler
+    function handleSSOLogin(provider) {
+      console.log('SSO Login with:', provider);
+      // Demo: Direct login
+      KiaAdmin.Auth.login('demo@kia.com', 'demo').then(() => {
+        window.location.href = 'index.html';
+      });
+    }
+  </script>
+</body>
+</html>

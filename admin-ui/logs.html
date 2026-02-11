@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>인제스천 로그 - Kia Data Asset Admin</title>
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <style>
+    .log-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: var(--space-4);
+      margin-bottom: var(--space-6);
+    }
+
+    @media (max-width: 1200px) {
+      .log-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .log-stats {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .log-stat {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      padding: var(--space-4);
+      background-color: var(--bg-secondary);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+    }
+
+    .log-stat-icon {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: var(--radius-lg);
+    }
+
+    .log-stat-icon.total { background-color: var(--gray-100); color: var(--text-secondary); }
+    .log-stat-icon.success { background-color: var(--color-success-light); color: var(--color-success); }
+    .log-stat-icon.warning { background-color: var(--color-warning-light); color: var(--color-warning); }
+    .log-stat-icon.error { background-color: var(--color-error-light); color: var(--color-error); }
+
+    .log-stat-content {
+      flex: 1;
+    }
+
+    .log-stat-value {
+      font-size: var(--text-2xl);
+      font-weight: var(--font-bold);
+      color: var(--text-primary);
+    }
+
+    .log-stat-label {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    .log-filters {
+      display: flex;
+      align-items: center;
+      gap: var(--space-4);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-4);
+    }
+
+    .log-filter-group {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+
+    .log-filter-label {
+      font-size: var(--text-sm);
+      font-weight: var(--font-medium);
+      color: var(--text-secondary);
+    }
+
+    .log-row {
+      cursor: pointer;
+      transition: background-color var(--transition-fast);
+    }
+
+    .log-row:hover {
+      background-color: var(--gray-50);
+    }
+
+    .log-row.expanded {
+      background-color: var(--gray-50);
+    }
+
+    .log-row.error {
+      background-color: var(--color-error-light);
+    }
+
+    .log-row.warning {
+      background-color: var(--color-warning-light);
+    }
+
+    .log-detail {
+      display: none;
+      padding: var(--space-4);
+      background-color: var(--gray-100);
+      border-top: 1px solid var(--border-light);
+    }
+
+    .log-row.expanded + .log-detail {
+      display: block;
+    }
+
+    .log-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+
+    @media (max-width: 1024px) {
+      .log-detail-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .log-detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .log-detail-label {
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+    }
+
+    .log-detail-value {
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+    }
+
+    .log-error-message {
+      padding: var(--space-3);
+      background-color: var(--color-error-light);
+      border: 1px solid #FECACA;
+      border-radius: var(--radius-md);
+      font-family: var(--font-family-mono);
+      font-size: var(--text-sm);
+      color: #991B1B;
+      white-space: pre-wrap;
+    }
+
+    .time-cell {
+      font-family: var(--font-family-mono);
+      font-size: var(--text-xs);
+      color: var(--text-tertiary);
+    }
+
+    .duration-cell {
+      font-family: var(--font-family-mono);
+      font-size: var(--text-sm);
+    }
+
+    .auto-refresh {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+    }
+
+    .auto-refresh.active {
+      color: var(--color-success);
+    }
+
+    .refresh-indicator {
+      width: 8px;
+      height: 8px;
+      background-color: var(--gray-300);
+      border-radius: var(--radius-full);
+    }
+
+    .auto-refresh.active .refresh-indicator {
+      background-color: var(--color-success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+  </style>
+</head>
+<body data-page="Logs">
+  <div class="app-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="index.html" class="sidebar-logo">
+          <svg viewBox="0 0 87 22" fill="currentColor" width="60">
+            <path d="M0 21.5V0.5H6.5V8L14 0.5H22L12.5 10L22 21.5H14L6.5 13V21.5H0Z"/>
+            <path d="M25 21.5V0.5H31.5V21.5H25Z"/>
+            <path d="M36 21.5L47 0.5H54L65 21.5H58L56.5 18H44.5L43 21.5H36ZM46.5 13H54.5L50.5 5L46.5 13Z"/>
+          </svg>
+          <span class="sidebar-logo-text">Data Asset Admin</span>
+        </a>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">인제스천</div>
+          <a href="index.html" class="sidebar-nav-item">
+            <span data-icon="dashboard"></span>
+            <span>대시보드</span>
+          </a>
+          <a href="data-list.html" class="sidebar-nav-item">
+            <span data-icon="data"></span>
+            <span>데이터 관리</span>
+            <span class="sidebar-nav-badge">45</span>
+          </a>
+          <a href="upload.html" class="sidebar-nav-item">
+            <span data-icon="upload"></span>
+            <span>업로드</span>
+          </a>
+          <a href="master-table.html" class="sidebar-nav-item">
+            <span data-icon="table"></span>
+            <span>마스터 테이블</span>
+          </a>
+          <a href="labeling-policy.html" class="sidebar-nav-item">
+            <span data-icon="tag"></span>
+            <span>라벨링 정책</span>
+          </a>
+        </div>
+
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">익스포트</div>
+          <a href="export.html" class="sidebar-nav-item">
+            <span data-icon="cloud"></span>
+            <span>서비스 등록</span>
+          </a>
+          <a href="export-policy.html" class="sidebar-nav-item">
+            <span data-icon="share"></span>
+            <span>익스포트 정책</span>
+          </a>
+          <a href="transfer-logs.html" class="sidebar-nav-item">
+            <span data-icon="activity"></span>
+            <span>전송 모니터링</span>
+          </a>
+        </div>
+
+        <div class="sidebar-nav-section">
+          <div class="sidebar-nav-title">시스템 운영</div>
+          <a href="metrics.html" class="sidebar-nav-item">
+            <span data-icon="pieChart"></span>
+            <span>운영지표</span>
+          </a>
+          <a href="logs.html" class="sidebar-nav-item active">
+            <span data-icon="monitor"></span>
+            <span>로그 모니터링</span>
+          </a>
+          <a href="users.html" class="sidebar-nav-item">
+            <span data-icon="user"></span>
+            <span>사용자 관리</span>
+          </a>
+          <a href="settings.html" class="sidebar-nav-item">
+            <span data-icon="settings"></span>
+            <span>설정</span>
+          </a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <button class="sidebar-toggle">
+          <span data-icon="chevronLeft"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="header">
+        <div class="header-left">
+          <nav class="header-breadcrumb">
+            <a href="index.html">대시보드</a>
+            <span>/</span>
+            <span>인제스천 로그</span>
+          </nav>
+        </div>
+        <div class="header-right">
+          <div class="auto-refresh active" id="autoRefresh">
+            <div class="refresh-indicator"></div>
+            <span>자동 새로고침</span>
+          </div>
+          <button class="btn btn-outline btn-sm" onclick="refreshLogs()">
+            <span data-icon="refresh" data-icon-size="14"></span>
+            새로고침
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">인제스천 로그</h1>
+            <p class="page-subtitle">데이터 처리 파이프라인 모니터링</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn btn-outline">
+              <span data-icon="download" data-icon-size="16"></span>
+              로그 다운로드
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="log-stats">
+          <div class="log-stat">
+            <div class="log-stat-icon total">
+              <span data-icon="data" data-icon-size="24"></span>
+            </div>
+            <div class="log-stat-content">
+              <div class="log-stat-value">1,234</div>
+              <div class="log-stat-label">총 처리</div>
+            </div>
+          </div>
+          <div class="log-stat">
+            <div class="log-stat-icon success">
+              <span data-icon="checkCircle" data-icon-size="24"></span>
+            </div>
+            <div class="log-stat-content">
+              <div class="log-stat-value">1,180</div>
+              <div class="log-stat-label">성공</div>
+            </div>
+          </div>
+          <div class="log-stat">
+            <div class="log-stat-icon warning">
+              <span data-icon="alertTriangle" data-icon-size="24"></span>
+            </div>
+            <div class="log-stat-content">
+              <div class="log-stat-value">45</div>
+              <div class="log-stat-label">경고 (UNKNOWN)</div>
+            </div>
+          </div>
+          <div class="log-stat">
+            <div class="log-stat-icon error">
+              <span data-icon="alertCircle" data-icon-size="24"></span>
+            </div>
+            <div class="log-stat-content">
+              <div class="log-stat-value">9</div>
+              <div class="log-stat-label">실패</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="log-filters">
+          <div class="log-filter-group">
+            <span class="log-filter-label">기간:</span>
+            <input type="date" class="form-input" style="width: 140px;" value="2026-02-03">
+            <span>~</span>
+            <input type="date" class="form-input" style="width: 140px;" value="2026-02-09">
+          </div>
+          <div class="log-filter-group">
+            <span class="log-filter-label">유형:</span>
+            <select class="form-select" style="width: 120px;">
+              <option value="">전체</option>
+              <option value="document">문서</option>
+              <option value="video">비디오</option>
+              <option value="web">웹</option>
+            </select>
+          </div>
+          <div class="log-filter-group">
+            <span class="log-filter-label">상태:</span>
+            <select class="form-select" style="width: 120px;">
+              <option value="">전체</option>
+              <option value="success">성공</option>
+              <option value="warning">경고</option>
+              <option value="error">실패</option>
+            </select>
+          </div>
+          <button class="btn btn-outline btn-sm">
+            <span data-icon="filter" data-icon-size="14"></span>
+            필터 적용
+          </button>
+        </div>
+
+        <!-- Log Table -->
+        <div class="card">
+          <div class="table-wrapper" style="border: none;">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width: 140px;">시간</th>
+                  <th>파일명</th>
+                  <th style="width: 100px;">유형</th>
+                  <th style="width: 80px;">상태</th>
+                  <th style="width: 100px;">소요시간</th>
+                  <th style="width: 120px;"></th>
+                </tr>
+              </thead>
+              <tbody id="logTableBody">
+                <tr class="log-row" onclick="toggleLogDetail(this)">
+                  <td class="time-cell">2026-02-09 10:23:45</td>
+                  <td>Media_KIA_005.mp4</td>
+                  <td><span class="badge badge-info">비디오</span></td>
+                  <td><span class="badge badge-success">성공</span></td>
+                  <td class="duration-cell">2.34s</td>
+                  <td>
+                    <button class="btn btn-ghost btn-sm">
+                      <span data-icon="eye" data-icon-size="14"></span>
+                      상세
+                    </button>
+                  </td>
+                </tr>
+                <tr class="log-detail">
+                  <td colspan="6">
+                    <div class="log-detail-grid">
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">처리 단계</span>
+                        <span class="log-detail-value">Gemini 전사 → 메타데이터 라벨링 → GCS 저장</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">파일 크기</span>
+                        <span class="log-detail-value">45.2 MB</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">출력 경로</span>
+                        <span class="log-detail-value">gs://kia-dataplatform-demo/output-data/</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">라벨링 결과</span>
+                        <span class="log-detail-value">type: 기술정보, model: EV6, region: GLOBAL</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">전사 문자수</span>
+                        <span class="log-detail-value">1,234자</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">처리 ID</span>
+                        <span class="log-detail-value">proc_20260209_102345_abc123</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="log-row" onclick="toggleLogDetail(this)">
+                  <td class="time-cell">2026-02-09 10:21:12</td>
+                  <td>EV_FAQ_2026.pptx</td>
+                  <td><span class="badge badge-default">문서</span></td>
+                  <td><span class="badge badge-success">성공</span></td>
+                  <td class="duration-cell">5.12s</td>
+                  <td>
+                    <button class="btn btn-ghost btn-sm">
+                      <span data-icon="eye" data-icon-size="14"></span>
+                      상세
+                    </button>
+                  </td>
+                </tr>
+                <tr class="log-detail">
+                  <td colspan="6">
+                    <div class="log-detail-grid">
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">처리 단계</span>
+                        <span class="log-detail-value">Document AI 파싱 → 메타데이터 라벨링 → GCS 저장</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">파일 크기</span>
+                        <span class="log-detail-value">12.8 MB</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">페이지 수</span>
+                        <span class="log-detail-value">45페이지</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="log-row warning" onclick="toggleLogDetail(this)">
+                  <td class="time-cell">2026-02-09 10:15:33</td>
+                  <td>Sportage_HowTo_EN.mp4</td>
+                  <td><span class="badge badge-info">비디오</span></td>
+                  <td><span class="badge badge-warning">경고</span></td>
+                  <td class="duration-cell">3.45s</td>
+                  <td>
+                    <button class="btn btn-ghost btn-sm">
+                      <span data-icon="eye" data-icon-size="14"></span>
+                      상세
+                    </button>
+                  </td>
+                </tr>
+                <tr class="log-detail">
+                  <td colspan="6">
+                    <div class="log-detail-grid">
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">경고 사유</span>
+                        <span class="log-detail-value">Type, Model 라벨이 UNKNOWN으로 설정됨</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">필요 조치</span>
+                        <span class="log-detail-value">휴먼 리뷰 필요</span>
+                      </div>
+                    </div>
+                    <div style="margin-top: var(--space-3);">
+                      <a href="data-detail.html?id=3" class="btn btn-primary btn-sm">
+                        <span data-icon="edit" data-icon-size="14"></span>
+                        라벨 수정하기
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="log-row error" onclick="toggleLogDetail(this)">
+                  <td class="time-cell">2026-02-09 10:08:21</td>
+                  <td>Product_Guide.pdf</td>
+                  <td><span class="badge badge-default">문서</span></td>
+                  <td><span class="badge badge-error">실패</span></td>
+                  <td class="duration-cell">0.23s</td>
+                  <td>
+                    <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); retryJob('Product_Guide.pdf')">
+                      <span data-icon="refresh" data-icon-size="14"></span>
+                      재시도
+                    </button>
+                  </td>
+                </tr>
+                <tr class="log-detail">
+                  <td colspan="6">
+                    <div class="log-detail-grid">
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">실패 단계</span>
+                        <span class="log-detail-value">Document AI 파싱</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">에러 코드</span>
+                        <span class="log-detail-value">DOC_AI_PARSE_ERROR</span>
+                      </div>
+                    </div>
+                    <div style="margin-top: var(--space-3);">
+                      <div class="log-error-message">Error: Failed to parse document.
+The file appears to be corrupted or password-protected.
+Document AI returned status code 400.
+
+Stack trace:
+  at DocumentParser.parse (text_extractor.py:45)
+  at process_single_file (main.py:78)
+  at main (main.py:156)</div>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="log-row" onclick="toggleLogDetail(this)">
+                  <td class="time-cell">2026-02-09 09:55:18</td>
+                  <td>K5_Manual_KR.pdf</td>
+                  <td><span class="badge badge-default">문서</span></td>
+                  <td><span class="badge badge-success">성공</span></td>
+                  <td class="duration-cell">8.21s</td>
+                  <td>
+                    <button class="btn btn-ghost btn-sm">
+                      <span data-icon="eye" data-icon-size="14"></span>
+                      상세
+                    </button>
+                  </td>
+                </tr>
+                <tr class="log-detail">
+                  <td colspan="6">
+                    <div class="log-detail-grid">
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">처리 단계</span>
+                        <span class="log-detail-value">Document AI 파싱 → 메타데이터 라벨링 → GCS 저장</span>
+                      </div>
+                      <div class="log-detail-item">
+                        <span class="log-detail-label">파일 크기</span>
+                        <span class="log-detail-value">8.3 MB</span>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="padding: var(--space-4); border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: center;">
+            <div style="font-size: var(--text-sm); color: var(--text-secondary);">
+              총 <strong>1,234</strong>건 중 1-20 표시
+            </div>
+            <div class="pagination">
+              <button class="pagination-btn" disabled>
+                <span data-icon="chevronLeft" data-icon-size="14"></span>
+              </button>
+              <button class="pagination-btn active">1</button>
+              <button class="pagination-btn">2</button>
+              <button class="pagination-btn">3</button>
+              <span style="padding: 0 8px;">...</span>
+              <button class="pagination-btn">62</button>
+              <button class="pagination-btn">
+                <span data-icon="chevronRight" data-icon-size="14"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/icons.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    function toggleLogDetail(row) {
+      row.classList.toggle('expanded');
+    }
+
+    function refreshLogs() {
+      KiaAdmin.UI.toast('로그를 새로고침했습니다', 'info');
+    }
+
+    function retryJob(filename) {
+      KiaAdmin.UI.toast(`${filename} 재처리를 시작합니다`, 'info');
+    }
+
+    // Auto refresh toggle
+    document.getElementById('autoRefresh').addEventListener('click', function() {
+      this.classList.toggle('active');
+      if (this.classList.contains('active')) {
+        KiaAdmin.UI.toast('자동 새로고침이 활성화되었습니다', 'success');
+      } else {
+        KiaAdmin.UI.toast('자동 새로고침이 비활성화되었습니다', 'info');
+      }
+    });
+  </script>
+</body>
+</html>
