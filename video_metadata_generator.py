@@ -369,3 +369,67 @@ class VideoMetadataGenerator:
 
         self.logger.info(f"Video processing completed: {video_id} (source: {transcript_source})")
         return metadata
+
+    # ------------------------------------------------------------------
+    # 배치 처리: 다수 YouTube URL 일괄 처리
+    # ------------------------------------------------------------------
+    def process_video_batch(
+        self,
+        youtube_urls: List[str],
+        gcs_helper=None,
+        output_bucket: str = None,
+        output_path: str = None,
+        use_gemini_fallback: bool = True
+    ) -> Tuple[List[Dict], List[Dict]]:
+        """다수 YouTube URL 배치 처리
+
+        Args:
+            youtube_urls: YouTube URL 리스트
+            gcs_helper: GCS 헬퍼 인스턴스
+            output_bucket: 출력 버킷
+            output_path: 출력 경로
+            use_gemini_fallback: Gemini fallback 사용 여부
+
+        Returns:
+            Tuple[List[Dict], List[Dict]]: (성공 결과, 실패 결과)
+        """
+        from tqdm import tqdm
+
+        results = []
+        errors = []
+
+        self.logger.info(f"Starting batch processing for {len(youtube_urls)} videos")
+
+        for url in tqdm(youtube_urls, desc="Processing videos"):
+            try:
+                video_id = self.extract_video_id(url)
+                save_path = None
+                if gcs_helper and output_bucket and output_path:
+                    save_path = f"gs://{output_bucket}/{output_path.rstrip('/')}/parsing/{video_id}.txt"
+
+                metadata = self.process_video(
+                    youtube_url=url,
+                    gcs_helper=gcs_helper,
+                    save_parsing_path=save_path,
+                    use_gemini_fallback=use_gemini_fallback
+                )
+                results.append({
+                    'url': url,
+                    'video_id': video_id,
+                    'metadata': metadata,
+                    'status': 'success'
+                })
+                self.logger.info(f"Successfully processed: {video_id}")
+
+            except Exception as e:
+                video_id = url.split('/')[-1] if '/' in url else url
+                errors.append({
+                    'url': url,
+                    'video_id': video_id,
+                    'error': str(e),
+                    'status': 'failed'
+                })
+                self.logger.error(f"Failed to process {url}: {e}")
+
+        self.logger.info(f"Batch processing completed: {len(results)} success, {len(errors)} failed")
+        return results, errors

@@ -227,6 +227,91 @@ def process_video(settings: Settings, logger) -> bool:
         return False
 
 
+def process_video_batch_mode(settings: Settings, logger, use_gemini_fallback: bool = True) -> bool:
+    """Process multiple YouTube videos from YOUTUBE_URLS environment variable
+
+    Args:
+        settings: Settings instance
+        logger: Logger instance
+        use_gemini_fallback: Whether to use Gemini transcription for videos without captions
+
+    Returns:
+        True if successful, False otherwise
+    """
+    try:
+        logger.info("=" * 60)
+        logger.info("Starting Kia Metadata Generator - Video Batch Mode")
+        logger.info("=" * 60)
+
+        youtube_urls_str = os.getenv('YOUTUBE_URLS', '')
+        if not youtube_urls_str:
+            logger.error("YOUTUBE_URLS environment variable is not set")
+            return False
+
+        youtube_urls = [url.strip() for url in youtube_urls_str.split(',') if url.strip()]
+        if not youtube_urls:
+            logger.error("No valid YouTube URLs found in YOUTUBE_URLS")
+            return False
+
+        logger.info(f"Found {len(youtube_urls)} YouTube URLs to process")
+
+        # Initialize components
+        video_gen = VideoMetadataGenerator()
+        gcs_helper = GCSHelper(project_id=settings.gcp_project_id)
+        csv_handler = CSVHandler(gcs_helper=gcs_helper)
+
+        # Process videos in batch
+        results, errors = video_gen.process_video_batch(
+            youtube_urls=youtube_urls,
+            gcs_helper=gcs_helper,
+            output_bucket=settings.gcs_output_bucket,
+            output_path=settings.gcs_output_path,
+            use_gemini_fallback=use_gemini_fallback
+        )
+
+        if not results:
+            logger.error("No videos were successfully processed")
+            return False
+
+        # Create DataFrame with all successful metadata
+        all_metadata = [r['metadata'] for r in results]
+        logger.info(f"\n[SAVING] Saving batch metadata for {len(all_metadata)} videos to GCS...")
+        df = csv_handler.create_dataframe(all_metadata)
+
+        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+        output_file_name = f"video_batch_{timestamp}_metadata.csv"
+
+        gcs_uri = csv_handler.save_to_gcs(
+            df=df,
+            bucket_name=settings.gcs_output_bucket,
+            blob_path=settings.gcs_output_path,
+            file_name=output_file_name
+        )
+
+        # Generate and display report
+        logger.info("\n" + "=" * 60)
+        logger.info("VIDEO BATCH PROCESSING COMPLETE")
+        logger.info("=" * 60)
+        logger.info(f"Total: {len(youtube_urls)} | Success: {len(results)} | Failed: {len(errors)}")
+
+        if errors:
+            logger.warning("\nFailed videos:")
+            for err in errors:
+                logger.warning(f"  - {err['url']}: {err['error']}")
+
+        report = csv_handler.generate_report(df)
+        print(report)
+
+        logger.info(f"\n[SUCCESS] Batch CSV saved to GCS: {gcs_uri}")
+        return True
+
+    except Exception as e:
+        logger.error(f"\n[ERROR] Error processing video batch: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+
 def process_gcs_video(settings: Settings, logger) -> bool:
     """Process a GCS video: transcribe with Gemini and generate metadata CSV
 
@@ -566,6 +651,16 @@ def main():
         help='Process GCS video from GCS_VIDEO_PATH env var (GCS video mode with Gemini transcription)'
     )
     parser.add_argument(
+        '--video-batch',
+        action='store_true',
+        help='Process multiple YouTube videos from YOUTUBE_URLS env var (comma-separated)'
+    )
+    parser.add_argument(
+        '--no-gemini-fallback',
+        action='store_true',
+        help='Disable Gemini transcription fallback for videos without captions'
+    )
+    parser.add_argument(
         '--verbose',
         action='store_true',
         help='Enable verbose logging'
@@ -587,9 +682,14 @@ def main():
         logger.error("Settings validation failed. Please check your .env file.")
         sys.exit(1)
     
+    # Determine Gemini fallback setting
+    use_gemini_fallback = not getattr(args, 'no_gemini_fallback', False)
+
     # Process files
     if args.gcs_video:
         success = process_gcs_video(settings, logger)
+    elif args.video_batch:
+        success = process_video_batch_mode(settings, logger, use_gemini_fallback=use_gemini_fallback)
     elif args.video:
         success = process_video(settings, logger)
     elif args.batch:
